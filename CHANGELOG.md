@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0 - 2026-07-10
+
+- Added `--uninstall` and `--yes` options to `scripts/setup.sh`.
+- Added safe global uninstall with backups before removing framework files.
+- Added safe project uninstall for generated AI entry files and Cursor rules.
+- Documented uninstall commands, backups, and preserved user files in README.
+
 ## 1.3.0 - 2026-07-10
 
 - Added optional multi-session handoff templates and project handoff index support.

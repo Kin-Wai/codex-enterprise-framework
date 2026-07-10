@@ -19,7 +19,7 @@
 
 ## 当前版本
 
-当前版本：`1.3.0`
+当前版本：`1.4.0`
 
 已包含：
 - Router：`global/AGENTS.md`
@@ -30,7 +30,7 @@
 - 输出模板：Design Core、Design Extended、Handoff、Plan、Review、Init Project
 - Cursor 项目规则：`.cursor/rules/00-codex-enterprise.mdc`
 - 项目入口适配：`AGENTS.md`、`CLAUDE.md`、`GEMINI.md`
-- 安装脚本：支持全局安装和项目接入
+- 安装脚本：支持全局安装、项目接入和安全卸载
 - 上下文瘦身：轻量 / 标准 / 完整三档模式，领域规范按需加载
 
 ---
@@ -136,6 +136,43 @@ test -f ~/.codex/DATABASE.md
 test -f ~/.codex/templates/init-project.md
 test -f ~/.codex/templates/design-extended.md
 test -f ~/.codex/templates/handoff.md
+```
+
+### 4. 卸载
+
+卸载会先备份再删除，只处理本框架明确安装的文件。
+
+卸载全局规范：
+
+```bash
+bash scripts/setup.sh --uninstall
+```
+
+卸载项目接入：
+
+```bash
+bash scripts/setup.sh --project /path/to/your-business-project --uninstall
+```
+
+非交互环境可加 `--yes` 跳过确认：
+
+```bash
+bash scripts/setup.sh --uninstall --yes
+bash scripts/setup.sh --project /path/to/your-business-project --uninstall --yes
+```
+
+卸载时会保留用户/业务内容：
+
+```text
+.codex/PROJECT.md
+.codex/handoffs/
+```
+
+备份位置：
+
+```text
+~/.codex/backups/YYYYMMDD-HHMMSS/uninstall-global/
+项目/.codex/backups/YYYYMMDD-HHMMSS/uninstall-project/
 ```
 
 ---

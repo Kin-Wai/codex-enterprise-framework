@@ -12,6 +12,8 @@ FRAMEWORK_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 CODEX_DIR="$HOME/.codex"
 PROJECT_DIR=""
 INSTALL_GLOBAL=1
+UNINSTALL=0
+ASSUME_YES=0
 
 usage() {
     cat <<'EOF'
@@ -21,12 +23,16 @@ Options:
   --project PATH   Install project rules and AI entry files into a project.
   --target PATH    Install global Codex rules into PATH instead of ~/.codex.
   --no-global      Skip global rule installation. Requires --project.
+  --uninstall      Remove installed framework files.
+  --yes            Skip uninstall confirmation.
   -h, --help       Show this help.
 
 Examples:
   bash scripts/setup.sh
   bash scripts/setup.sh --project /path/to/project
   bash scripts/setup.sh --no-global --project /path/to/project
+  bash scripts/setup.sh --uninstall --yes
+  bash scripts/setup.sh --project /path/to/project --uninstall --yes
 EOF
 }
 
@@ -52,6 +58,14 @@ while [ "$#" -gt 0 ]; do
             INSTALL_GLOBAL=0
             shift
             ;;
+        --uninstall)
+            UNINSTALL=1
+            shift
+            ;;
+        --yes)
+            ASSUME_YES=1
+            shift
+            ;;
         -h|--help)
             usage
             exit 0
@@ -73,6 +87,34 @@ timestamp() {
     date +"%Y%m%d-%H%M%S"
 }
 
+global_rule_names() {
+    echo "AGENTS WORKFLOW LANGUAGE OUTPUT GIT PHP THINKPHP HYPERF DATABASE REDIS RABBITMQ REVIEW PERFORMANCE SECURITY"
+}
+
+template_names() {
+    echo "design design-extended handoff handoffs-index plan review init-project"
+}
+
+confirm_uninstall() {
+    local scope="$1"
+    if [ "$ASSUME_YES" -eq 1 ]; then
+        return 0
+    fi
+
+    if [ ! -t 0 ]; then
+        echo "ERROR: uninstall requires --yes in non-interactive mode" >&2
+        exit 1
+    fi
+
+    printf "Uninstall %s files? Type 'yes' to continue: " "$scope"
+    local answer
+    read -r answer
+    if [ "$answer" != "yes" ]; then
+        echo "Cancelled."
+        exit 0
+    fi
+}
+
 backup_file() {
     local target="$1"
     if [ ! -f "$target" ]; then
@@ -82,6 +124,20 @@ backup_file() {
     local backup_root="$CODEX_DIR/backups/$(timestamp)"
     mkdir -p "$backup_root"
     cp "$target" "$backup_root/$(basename "$target")"
+}
+
+backup_and_remove_file() {
+    local target="$1"
+    local backup_dir="$2"
+
+    if [ ! -f "$target" ]; then
+        return 0
+    fi
+
+    mkdir -p "$backup_dir"
+    cp "$target" "$backup_dir/$(basename "$target")"
+    rm "$target"
+    echo "  REMOVED $target"
 }
 
 copy_markdown_files() {
@@ -106,6 +162,25 @@ install_global_rules() {
     copy_markdown_files "$FRAMEWORK_DIR/templates" "$CODEX_DIR/templates"
 
     verify_global_rules
+}
+
+uninstall_global_rules() {
+    confirm_uninstall "global"
+
+    echo "Uninstalling global rules from: $CODEX_DIR"
+    local backup_dir="$CODEX_DIR/backups/$(timestamp)/uninstall-global"
+
+    local name
+    for name in $(global_rule_names); do
+        backup_and_remove_file "$CODEX_DIR/$name.md" "$backup_dir"
+    done
+
+    for name in $(template_names); do
+        backup_and_remove_file "$CODEX_DIR/templates/$name.md" "$backup_dir/templates"
+    done
+
+    rmdir "$CODEX_DIR/templates" 2>/dev/null || true
+    echo "Global uninstall complete. Backup: $backup_dir"
 }
 
 install_project_rules() {
@@ -199,20 +274,36 @@ install_project_adapters() {
     copy_project_adapter "$FRAMEWORK_DIR/adapters/gemini/GEMINI.md" "$project/GEMINI.md" "$project"
 }
 
-verify_global_rules() {
-    local required=(
-        AGENTS WORKFLOW LANGUAGE OUTPUT GIT PHP THINKPHP HYPERF
-        DATABASE REDIS RABBITMQ REVIEW PERFORMANCE SECURITY
-    )
+uninstall_project_rules() {
+    local project="$1"
+    confirm_uninstall "project"
 
-    for name in "${required[@]}"; do
+    echo "Uninstalling project integration from: $project"
+    local backup_dir="$project/.codex/backups/$(timestamp)/uninstall-project"
+
+    backup_and_remove_file "$project/AGENTS.md" "$backup_dir"
+    backup_and_remove_file "$project/CLAUDE.md" "$backup_dir"
+    backup_and_remove_file "$project/GEMINI.md" "$backup_dir"
+    backup_and_remove_file "$project/.cursor/rules/00-codex-enterprise.mdc" "$backup_dir/cursor-rules"
+    backup_and_remove_file "$project/.codex/PROJECT.example.md" "$backup_dir/codex"
+
+    rmdir "$project/.cursor/rules" 2>/dev/null || true
+    rmdir "$project/.cursor" 2>/dev/null || true
+
+    echo "Project uninstall complete. Backup: $backup_dir"
+    echo "Kept user files: .codex/PROJECT.md and .codex/handoffs/"
+}
+
+verify_global_rules() {
+    local name
+    for name in $(global_rule_names); do
         if [ ! -f "$CODEX_DIR/$name.md" ]; then
             echo "ERROR: missing $CODEX_DIR/$name.md" >&2
             exit 1
         fi
     done
 
-    for name in design design-extended handoff handoffs-index plan review init-project; do
+    for name in $(template_names); do
         if [ ! -f "$CODEX_DIR/templates/$name.md" ]; then
             echo "ERROR: missing $CODEX_DIR/templates/$name.md" >&2
             exit 1
@@ -257,6 +348,16 @@ verify_project_adapters() {
 
 echo "Codex Enterprise Framework"
 echo "Framework: $FRAMEWORK_DIR"
+
+if [ "$UNINSTALL" -eq 1 ]; then
+    if [ -n "$PROJECT_DIR" ]; then
+        PROJECT_DIR="$(cd "$PROJECT_DIR" && pwd)"
+        uninstall_project_rules "$PROJECT_DIR"
+    else
+        uninstall_global_rules
+    fi
+    exit 0
+fi
 
 if [ "$INSTALL_GLOBAL" -eq 1 ]; then
     install_global_rules
