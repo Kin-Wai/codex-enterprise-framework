@@ -1,0 +1,25 @@
+---
+description: >
+  项目级上下文规则。
+  始终检查 .codex/PROJECT.md 以获取当前项目的技术栈、约束、依赖信息。
+globs: "{**/*.php,composer.json,composer.lock,config/**/*,database/**/*,app/**/*,routes/**/*,.env.example,README.md,docs/**/*,*.sql}"
+---
+
+在执行与具体项目相关的任务前，始终先检查 .codex/PROJECT.md 是否存在。
+
+如果 PROJECT.md 不存在：
+- 不要臆测项目约束。
+- 提醒用户先使用 ~/.codex/templates/init-project.md 生成。
+- 如任务必须继续，所有无法确认的技术栈/版本/中间件约束都标记为“待确认”。
+
+PROJECT.md 包含：
+- 项目职责与模块划分
+- 技术栈（框架版本、PHP版本、数据库版本）
+- 服务依赖关系（本服务调用了谁）
+- 数据归属（哪些表是本服务的）
+- 特殊约束（禁止直接修改订单状态等）
+- 编码规范
+
+PROJECT.md 中声明的 `框架：` 字段决定了：
+- Hyperf → 自动加载 HYPERF.md 规范
+- ThinkPHP → 自动加载 THINKPHP.md 规范
