@@ -1,0 +1,17 @@
+---
+description: Codex Enterprise Framework 核心入口。最小上下文 + 项目约束。
+globs: "**/*"
+---
+
+默认使用轻量模式，避免一次性读取全部规范。
+
+编码、设计、Review、排查前：
+1. 读取 ~/.codex/AGENTS.md - 全局 Router
+2. 读取 .codex/PROJECT.md（如存在）- 项目上下文
+
+如果 .codex/PROJECT.md 不存在，提醒用户用 templates/init-project.md 生成；必须继续时，将未知技术栈和版本约束标记为“待确认”。
+
+按 AGENTS.md Routing 只加载命中的领域规范。
+不要为了保险读取全部规范。
+仅在用户明确要求正式设计、执行计划或 Review 报告时读取 templates/。
+仅在用户明确要求交接、续接或恢复上下文时读取或生成 .codex/handoffs/ 文档。

@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.3.0 - 2026-07-10
+
+- Added optional multi-session handoff templates and project handoff index support.
+- Updated installer to create `.codex/handoffs/README.md` without generating task handoffs by default.
+- Documented explicit handoff generation and resume flows in README.
+- Added handoff trigger boundaries to global rules and AI entry adapters.
+
+## 1.2.0 - 2026-07-10
+
+- Added lightweight project entry adapters for Codex, Claude Code, and Gemini CLI.
+- Updated project installer to create `AGENTS.md`, `CLAUDE.md`, and `GEMINI.md` alongside Cursor rules.
+- Consolidated Cursor rules into a single lightweight `00-codex-enterprise.mdc` entry.
+- Updated installer to back up and remove legacy Cursor rule files during project installation.
+- Refined context loading into lightweight, standard, and full modes to reduce unnecessary token usage.
+- Changed templates and output/workflow rules to load only when explicitly needed.
+- Split design templates into core and extended files for lower default token cost.
+
 ## 1.1.1 - 2026-07-10
 
 - Added context budget rules to `AGENTS.md` to prevent loading all framework rules on every task.

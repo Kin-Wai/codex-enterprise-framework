@@ -18,7 +18,7 @@ usage() {
 Codex Enterprise Framework installer
 
 Options:
-  --project PATH   Install Cursor rules into a project.
+  --project PATH   Install project rules and AI entry files into a project.
   --target PATH    Install global Codex rules into PATH instead of ~/.codex.
   --no-global      Skip global rule installation. Requires --project.
   -h, --help       Show this help.
@@ -115,6 +115,7 @@ install_project_rules() {
 
     echo "Installing project rules into: $project"
     mkdir -p "$rules_dir" "$project_codex_dir"
+    remove_legacy_project_rules "$project"
 
     for file in "$FRAMEWORK_DIR/cursor/rules"/*.mdc; do
         local filename
@@ -134,7 +135,68 @@ install_project_rules() {
         echo "  NEXT create $project_codex_dir/PROJECT.md from templates/init-project.md"
     fi
 
+    install_handoff_index "$project"
+
     verify_project_rules "$project"
+}
+
+install_handoff_index() {
+    local project="$1"
+    local handoff_dir="$project/.codex/handoffs"
+    local index_file="$handoff_dir/README.md"
+
+    mkdir -p "$handoff_dir"
+    if [ ! -f "$index_file" ]; then
+        cp "$FRAMEWORK_DIR/templates/handoffs-index.md" "$index_file"
+        echo "  OK $index_file"
+    fi
+}
+
+remove_legacy_project_rules() {
+    local project="$1"
+    local rules_dir="$project/.cursor/rules"
+    local legacy=(
+        00-codex-agent.mdc
+        01-project-context.mdc
+        02-output-quality.mdc
+    )
+
+    for name in "${legacy[@]}"; do
+        local target="$rules_dir/$name"
+        if [ -f "$target" ]; then
+            local backup_dir="$project/.codex/backups/$(timestamp)"
+            mkdir -p "$backup_dir"
+            cp "$target" "$backup_dir/$name"
+            rm "$target"
+            echo "  REMOVED legacy $target"
+        fi
+    done
+}
+
+copy_project_adapter() {
+    local source="$1"
+    local target="$2"
+    local project="$3"
+    local filename
+    filename="$(basename "$target")"
+
+    if [ -f "$target" ]; then
+        local backup_dir="$project/.codex/backups/$(timestamp)"
+        mkdir -p "$backup_dir"
+        cp "$target" "$backup_dir/$filename"
+    fi
+
+    cp "$source" "$target"
+    echo "  OK $target"
+}
+
+install_project_adapters() {
+    local project="$1"
+
+    echo "Installing project AI entry files into: $project"
+    copy_project_adapter "$FRAMEWORK_DIR/adapters/codex/AGENTS.md" "$project/AGENTS.md" "$project"
+    copy_project_adapter "$FRAMEWORK_DIR/adapters/claude/CLAUDE.md" "$project/CLAUDE.md" "$project"
+    copy_project_adapter "$FRAMEWORK_DIR/adapters/gemini/GEMINI.md" "$project/GEMINI.md" "$project"
 }
 
 verify_global_rules() {
@@ -150,7 +212,7 @@ verify_global_rules() {
         fi
     done
 
-    for name in design plan review init-project; do
+    for name in design design-extended handoff handoffs-index plan review init-project; do
         if [ ! -f "$CODEX_DIR/templates/$name.md" ]; then
             echo "ERROR: missing $CODEX_DIR/templates/$name.md" >&2
             exit 1
@@ -161,14 +223,33 @@ verify_global_rules() {
 verify_project_rules() {
     local project="$1"
     local required=(
-        00-codex-agent.mdc
-        01-project-context.mdc
-        02-output-quality.mdc
+        00-codex-enterprise.mdc
     )
 
     for name in "${required[@]}"; do
         if [ ! -f "$project/.cursor/rules/$name" ]; then
             echo "ERROR: missing $project/.cursor/rules/$name" >&2
+            exit 1
+        fi
+    done
+
+    if [ ! -f "$project/.codex/handoffs/README.md" ]; then
+        echo "ERROR: missing $project/.codex/handoffs/README.md" >&2
+        exit 1
+    fi
+}
+
+verify_project_adapters() {
+    local project="$1"
+    local required=(
+        AGENTS.md
+        CLAUDE.md
+        GEMINI.md
+    )
+
+    for name in "${required[@]}"; do
+        if [ ! -f "$project/$name" ]; then
+            echo "ERROR: missing $project/$name" >&2
             exit 1
         fi
     done
@@ -185,12 +266,14 @@ if [ -n "$PROJECT_DIR" ]; then
     mkdir -p "$PROJECT_DIR"
     PROJECT_DIR="$(cd "$PROJECT_DIR" && pwd)"
     install_project_rules "$PROJECT_DIR"
+    install_project_adapters "$PROJECT_DIR"
+    verify_project_adapters "$PROJECT_DIR"
 fi
 
 echo ""
 echo "Install complete."
 echo ""
 echo "Next steps:"
-echo "  1. Open your business project in Codex or Cursor."
+echo "  1. Open your business project in Codex, Cursor, Claude Code, or Gemini CLI."
 echo "  2. Ensure .codex/PROJECT.md exists."
 echo "  3. Ask: 先读取 ~/.codex/AGENTS.md 和 .codex/PROJECT.md，再处理我的需求。"
