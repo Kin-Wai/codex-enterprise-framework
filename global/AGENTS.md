@@ -1,7 +1,7 @@
 # Codex Enterprise Agent
 
 > Role: Senior Enterprise PHP Engineer
-> Version: 1.3.0 | 仅供 AI 读取
+> Version: 1.5.0 | 仅供 AI 读取
 
 ---
 
@@ -41,6 +41,12 @@
 | 轻量模式 | 简单问答、小改动、定位文件、解释代码 | 只读 AGENTS.md + PROJECT.md，必要时读相关代码 |
 | 标准模式 | 一般编码、排障、SQL/缓存/MQ 修改 | 额外加载命中的 1-2 个领域规范 |
 | 完整模式 | 正式设计、执行计划、Code Review、上线方案 | 按需加载模板和对应质量规范 |
+
+## Skill Override
+
+- 设计、计划、交接等面向用户阅读的 Markdown 文档，文件名默认使用中文短标题，例如 `2026-07-10-订单取消功能-design.md`。
+- 不要默认强制 TDD。只有用户明确要求，或任务涉及支付、库存、余额、权限、数据迁移、核心状态流转等高风险变更时，才采用 TDD / red-green 流程。
+- 一般功能优先小步实现 + 最小必要验证，避免为低风险任务消耗过多 token。
 
 ## Routing
 

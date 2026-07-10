@@ -19,7 +19,7 @@
 
 ## 当前版本
 
-当前版本：`1.4.0`
+当前版本：`1.5.0`
 
 已包含：
 - Router：`global/AGENTS.md`
@@ -288,6 +288,25 @@ bash scripts/setup.sh --project /path/to/your-business-project --uninstall --yes
 ```text
 请基于当前设计，使用 ~/.codex/templates/plan.md 输出执行计划。
 每一步写清楚文件、改动、验证命令和回滚方式。
+```
+
+### 与 Superpowers 技能协作
+
+本框架不修改插件缓存里的 skill 文件，而是在项目级规则中声明覆盖偏好，避免插件升级后丢失。
+
+使用 `superpowers:brainstorming` 生成设计文档时：
+
+```text
+面向用户阅读的 Markdown 文档，文件名默认使用中文短标题。
+示例：docs/superpowers/specs/2026-07-10-订单取消功能-design.md
+```
+
+进入实现阶段时：
+
+```text
+不要默认强制 TDD。
+只有用户明确要求，或涉及支付、库存、余额、权限、数据迁移、核心状态流转等高风险变更时，才采用 TDD / red-green。
+一般功能优先小步实现 + 最小必要验证。
 ```
 
 ### 任务交接

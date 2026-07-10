@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0 - 2026-07-10
+
+- Added project-level skill override guidance for Superpowers workflows.
+- Defaulted user-facing Markdown document filenames to Chinese short titles.
+- Clarified that TDD is opt-in or reserved for high-risk changes, not the default for every implementation.
+- Updated Codex, Claude Code, Gemini CLI, and Cursor entry files with the same skill override preferences.
+
 ## 1.4.0 - 2026-07-10
 
 - Added `--uninstall` and `--yes` options to `scripts/setup.sh`.
